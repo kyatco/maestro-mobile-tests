@@ -32,6 +32,8 @@ jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      report: ${{ steps.pages-artifact.outcome == 'success' }}
     env:
       TAGS: ${{ inputs.tag && inputs.tag != 'all' && inputs.tag || '' }}
       API_LEVEL: 33
@@ -103,6 +105,10 @@ jobs:
         if: always()
         run: node scripts/ci-summary.mjs
 
+      - name: Build HTML report
+        if: always()
+        run: node scripts/build-report.mjs
+
       - name: Upload results (JUnit, screenshots, Maestro debug output)
         if: always()
         uses: actions/upload-artifact@v7
@@ -110,3 +116,25 @@ jobs:
           name: maestro-results
           path: test-results/
           retention-days: 14
+
+      # Publish the latest main/nightly report to GitHub Pages ("Latest report" link on the portfolio)
+      - name: Prepare Pages report
+        if: always() && hashFiles('test-results/report/index.html') != '' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        id: pages-artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: test-results/report/
+
+  publish-report:
+    needs: android
+    if: always() && needs.android.outputs.report == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

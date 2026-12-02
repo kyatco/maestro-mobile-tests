@@ -24,6 +24,7 @@ npm test             # downloads the APK if needed, runs all flows, writes test-
 bash scripts/ci-run.sh   # exactly what CI runs: install APK, run flows, results + screenshots in test-results/
 npm run test:smoke   # @smoke flows only
 npm run check        # syntax-check every flow (no emulator needed)
+node scripts/build-report.mjs   # HTML report from the last run → test-results/report/index.html
 ```
 
 ## CI (GitHub Actions)
@@ -34,6 +35,8 @@ Run workflow**, with an optional tag filter). On an Ubuntu runner it:
 2. Installs Maestro and downloads the APK
 3. Runs `scripts/ci-run.sh` (install app → `maestro test`)
 4. Writes a pass/fail table to the run page and uploads JUnit, screenshots, and debug output as artifacts
+5. Builds an HTML report (`scripts/build-report.mjs`: every flow, its steps, durations, screenshots, and errors) and
+   publishes the latest main/nightly report to GitHub Pages: https://kyatco.github.io/maestro-mobile-tests/
 
 `test-results/summary.json` is the machine-readable result the portfolio Lab will read.
 
@@ -48,6 +51,8 @@ flows/login_negative.yaml    validation + locked-out user
 flows/catalog_and_cart.yaml  sort, product detail, quantity, cart add/remove
 flows/checkout_e2e.yaml      @smoke: guest → login at checkout → address → payment → order
 scripts/get-apk.sh           fetches the APK from the official GitHub release
+scripts/ci-run.sh            what CI runs: install APK, run flows, results in test-results/
+scripts/build-report.mjs     HTML report from JUnit + Maestro's per-flow commands.json and screenshots
 ```
 
 The APK isn't committed (the app has no explicit license). `scripts/get-apk.sh` downloads it from

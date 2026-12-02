@@ -44,7 +44,7 @@ const icon = summary.status === 'passed' ? '✅' : '❌';
 let md = `## ${icon} ${summary.status.toUpperCase()}: ${summary.passed} passed · ${summary.failed} failed · ${summary.skipped} skipped (${(summary.durationMs / 1000).toFixed(1)}s)\n\n`;
 md += `| Flow | Result | Time | Error |\n|---|---|---|---|\n`;
 md += flows.map((f) => `| ${f.name} | ${f.status === 'passed' ? '✅' : f.status === 'failed' ? '❌' : '⏭️'} ${f.status} | ${f.timeSec.toFixed(1)}s | ${f.error.slice(0, 160).replace(/\|/g, '\\|')} |`).join('\n');
-md += `\n\nScreenshots and Maestro debug output are in **Artifacts** below.\n`;
+md += `\n\nHTML report: https://kyatco.github.io/maestro-mobile-tests/ (latest main run). Screenshots and Maestro debug output are also in **Artifacts** below.\n`;
 
 console.log(md);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
