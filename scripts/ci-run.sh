@@ -28,7 +28,9 @@ if ! install_out=$(adb install -r "$APK" 2>&1); then
 fi
 echo "$install_out"
 
-ARGS=(test . --format junit --output test-results/junit.xml --test-output-dir test-results/maestro --flatten-debug-output)
+# Absolute paths: Maestro resolves relative output dirs from its own working directory (it wrote to $HOME).
+OUT="$PWD/test-results"
+ARGS=(test . --format junit --output "$OUT/junit.xml" --test-output-dir "$OUT/maestro" --debug-output "$OUT/maestro" --flatten-debug-output)
 if [[ -n "${TAGS:-}" ]]; then ARGS+=(--include-tags "$TAGS"); fi
 
 echo "== maestro ${ARGS[*]}"

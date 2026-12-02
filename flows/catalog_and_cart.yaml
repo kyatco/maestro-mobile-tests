@@ -6,36 +6,52 @@ tags:
 ---
 - runFlow: subflows/launch.yaml
 
-# Sort by price ascending
+# Sort by price ascending, then verify the actual order (cheapest first)
 - tapOn:
     id: "com.saucelabs.mydemoapp.android:id/sortIV"
 - assertVisible: "Sort by:"
 - tapOn: "Price - Ascending"
-- assertVisible: "Products"
+- copyTextFrom:
+    id: "com.saucelabs.mydemoapp.android:id/titleTV"
+    index: 0
+- assertTrue:
+    condition: ${maestro.copiedText == "Sauce Labs Onesie"}
+    label: Cheapest product (Onesie, $7.99) is listed first
+- copyTextFrom:
+    id: "com.saucelabs.mydemoapp.android:id/titleTV"
+    index: 1
+- assertTrue:
+    condition: ${maestro.copiedText == "Sauce Labs Bike Light"}
+    label: Second cheapest (Bike Light, $9.99) is listed second
 
-# Open a product and add 2 to the cart
-- scrollUntilVisible:
-    element: "Sauce Labs Backpack"
-    direction: DOWN
-- tapOn: "Sauce Labs Backpack"
+# Open the first product. Product titles aren't tappable; the product image is.
+- tapOn:
+    id: "com.saucelabs.mydemoapp.android:id/productIV"
+    index: 0
 - assertVisible:
     id: "com.saucelabs.mydemoapp.android:id/productTV"
-- assertVisible: "Add to cart"
+    text: "Sauce Labs Onesie"
+- assertVisible:
+    id: "com.saucelabs.mydemoapp.android:id/priceTV"
+    text: "\\$ 7.99"
+
+# Quantity 2, add to cart, badge shows 2
 - tapOn:
     id: "com.saucelabs.mydemoapp.android:id/plusIV"
 - assertVisible:
     id: "com.saucelabs.mydemoapp.android:id/noTV"
     text: "2"
-- tapOn: "Add to cart"
+- tapOn:
+    id: "com.saucelabs.mydemoapp.android:id/cartBt"
 - assertVisible:
     id: "com.saucelabs.mydemoapp.android:id/cartTV"
     text: "2"
 
-# Cart shows the item, then remove it
+# Cart shows the item; remove it and the cart is empty
 - tapOn:
     id: "com.saucelabs.mydemoapp.android:id/cartRL"
 - assertVisible: "My Cart"
-- assertVisible: "Sauce Labs Backpack"
+- assertVisible: "Sauce Labs Onesie"
 - assertVisible: "Proceed To Checkout"
 - takeScreenshot: cart_with_item
 - tapOn: "Remove Item"

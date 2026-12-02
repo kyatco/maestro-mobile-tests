@@ -1,13 +1,13 @@
 appId: com.saucelabs.mydemoapp.android
 # Reusable login. Call with:
 #   - runFlow: { file: subflows/login.yaml, env: { USERNAME: ..., PASSWORD: ... } }
-# Set OPEN_FROM_MENU: "false" when the login screen is already shown (e.g. during checkout).
-env:
-  OPEN_FROM_MENU: "true"
+# Works from anywhere: if the login screen isn't already shown (e.g. during checkout it is),
+# it opens it from the side menu first.
 ---
 - runFlow:
     when:
-      true: ${OPEN_FROM_MENU == "true"}
+      notVisible:
+        id: "com.saucelabs.mydemoapp.android:id/loginTV"
     commands:
       - tapOn:
           id: "com.saucelabs.mydemoapp.android:id/menuIV"

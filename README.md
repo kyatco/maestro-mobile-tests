@@ -6,11 +6,22 @@ Native Android automation with [Maestro](https://maestro.dev) against the Sauce 
 
 ## Run
 
-Needs Maestro (`curl -Ls "https://get.maestro.mobile.dev" | bash`) and a running Android emulator
-(from Android Studio).
+Needs Java 17, Maestro (`curl -Ls "https://get.maestro.mobile.dev" | bash`), and a running Android emulator.
+No Android Studio needed; the emulator can be set up with Google's command-line tools:
+
+```bash
+# 1. Android command-line tools → ~/Library/Android/sdk/cmdline-tools/latest  (developer.android.com/studio#command-tools)
+# 2. Install adb, the emulator, and an Android 13 image (use x86_64 instead of arm64-v8a on Intel Macs)
+~/Library/Android/sdk/cmdline-tools/latest/bin/android sdk install platform-tools emulator "system-images;android-33;google_apis;arm64-v8a"
+# 3. Create and start a Pixel 6
+~/Library/Android/sdk/cmdline-tools/latest/bin/avdmanager create avd -n qa-pixel6-api33 -k "system-images;android-33;google_apis;arm64-v8a" -d pixel_6
+~/Library/Android/sdk/emulator/emulator -avd qa-pixel6-api33 &
+export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+```
 
 ```bash
 npm test             # downloads the APK if needed, runs all flows, writes test-results/junit.xml
+bash scripts/ci-run.sh   # exactly what CI runs: install APK, run flows, results + screenshots in test-results/
 npm run test:smoke   # @smoke flows only
 npm run check        # syntax-check every flow (no emulator needed)
 ```
@@ -31,7 +42,7 @@ Run workflow**, with an optional tag filter). On an Ubuntu runner it:
 ```
 config.yaml                  runs flows/*, continues on failure
 flows/subflows/launch.yaml   fresh app start (clear state)
-flows/subflows/login.yaml    reusable login with parameters (USERNAME, PASSWORD, OPEN_FROM_MENU)
+flows/subflows/login.yaml    reusable login (USERNAME, PASSWORD); opens the login screen only if needed
 flows/login_success.yaml     @smoke
 flows/login_negative.yaml    validation + locked-out user
 flows/catalog_and_cart.yaml  sort, product detail, quantity, cart add/remove
@@ -42,8 +53,19 @@ scripts/get-apk.sh           fetches the APK from the official GitHub release
 The APK isn't committed (the app has no explicit license). `scripts/get-apk.sh` downloads it from
 [saucelabs/my-demo-app-android](https://github.com/saucelabs/my-demo-app-android/releases) at test time.
 
-> Status: element IDs and labels come from the app's source code, and every flow passes `maestro check-syntax`.
-> The flows haven't run on an emulator yet; that happens in CI (Phase 3) or after installing Android Studio.
+> Status: all 4 flows pass on a local Pixel 6 / Android 13 emulator (verified twice in a row, about 3 min per run).
+
+## Lessons from the first emulator run
+
+- **Tap the product image, not the title.** On the catalog, product titles aren't tappable; `productIV` is.
+- **Assert real order, not just visibility.** The sort check reads the first two product titles (`copyTextFrom`)
+  and compares them to the expected cheapest products.
+- **Hide the keyboard after each field.** The on-screen keyboard can cover the next field and swallow the tap
+  (one field's text ended up in the previous field). Every form field is: scroll into view, tap, type, hide keyboard.
+- **Subflows decide from the screen, not from flags.** `login.yaml` opens the menu only if the login screen isn't
+  already showing, so the same subflow works from the menu and in the middle of checkout.
+- **Absolute output paths.** Maestro resolves a relative `--test-output-dir` from its own working directory, so
+  `ci-run.sh` passes absolute paths and screenshots land in `test-results/`.
 
 ## Related repositories
 

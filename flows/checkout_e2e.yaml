@@ -6,9 +6,16 @@ tags:
 ---
 - runFlow: subflows/launch.yaml
 
-# Add product to cart
-- tapOn: "Sauce Labs Backpack"
-- tapOn: "Add to cart"
+# Add the first product (Backpack, default name sort) to the cart.
+# Product titles aren't tappable on the catalog; the product image is.
+- tapOn:
+    id: "com.saucelabs.mydemoapp.android:id/productIV"
+    index: 0
+- assertVisible:
+    id: "com.saucelabs.mydemoapp.android:id/productTV"
+    text: "Sauce Labs Backpack"
+- tapOn:
+    id: "com.saucelabs.mydemoapp.android:id/cartBt"
 - tapOn:
     id: "com.saucelabs.mydemoapp.android:id/cartRL"
 - tapOn: "Proceed To Checkout"
@@ -17,45 +24,98 @@ tags:
 - runFlow:
     file: subflows/login.yaml
     env:
-      OPEN_FROM_MENU: "false"
       USERNAME: bod@example.com
       PASSWORD: "10203040"
 
-# Shipping address
+# Shipping address. For every field: scroll it into view, tap, type, then hide the keyboard,
+# because the on-screen keyboard can cover the next field and swallow the tap.
 - assertVisible: "Enter a shipping address"
+- scrollUntilVisible:
+    element:
+      id: "com.saucelabs.mydemoapp.android:id/fullNameET"
+    direction: DOWN
 - tapOn: { id: "com.saucelabs.mydemoapp.android:id/fullNameET" }
-- inputText: "Katrina Yatco"
+- inputText: "Test Shopper"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "com.saucelabs.mydemoapp.android:id/address1ET"
+    direction: DOWN
 - tapOn: { id: "com.saucelabs.mydemoapp.android:id/address1ET" }
 - inputText: "Ayala Avenue 6750"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "com.saucelabs.mydemoapp.android:id/cityET"
+    direction: DOWN
 - tapOn: { id: "com.saucelabs.mydemoapp.android:id/cityET" }
 - inputText: "Makati"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "com.saucelabs.mydemoapp.android:id/stateET"
+    direction: DOWN
 - tapOn: { id: "com.saucelabs.mydemoapp.android:id/stateET" }
 - inputText: "Metro Manila"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "com.saucelabs.mydemoapp.android:id/zipET"
+    direction: DOWN
 - tapOn: { id: "com.saucelabs.mydemoapp.android:id/zipET" }
 - inputText: "1226"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "com.saucelabs.mydemoapp.android:id/countryET"
+    direction: DOWN
 - tapOn: { id: "com.saucelabs.mydemoapp.android:id/countryET" }
 - inputText: "Philippines"
 - hideKeyboard
-- tapOn: "To Payment"
+- scrollUntilVisible:
+    element:
+      id: "com.saucelabs.mydemoapp.android:id/paymentBtn"
+    direction: DOWN
+- tapOn: { id: "com.saucelabs.mydemoapp.android:id/paymentBtn" }
 
-# Payment — demo app only, uses the app's own placeholder card values
+# Payment (demo app only, uses the app's own placeholder card values). Same field pattern as above.
 - assertVisible: "Enter a payment method"
+- scrollUntilVisible:
+    element:
+      id: "com.saucelabs.mydemoapp.android:id/nameET"
+    direction: DOWN
 - tapOn: { id: "com.saucelabs.mydemoapp.android:id/nameET" }
-- inputText: "Katrina Yatco"
+- inputText: "Test Shopper"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "com.saucelabs.mydemoapp.android:id/cardNumberET"
+    direction: DOWN
 - tapOn: { id: "com.saucelabs.mydemoapp.android:id/cardNumberET" }
 - inputText: "3258125675687891"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "com.saucelabs.mydemoapp.android:id/expirationDateET"
+    direction: DOWN
 - tapOn: { id: "com.saucelabs.mydemoapp.android:id/expirationDateET" }
 - inputText: "0330"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "com.saucelabs.mydemoapp.android:id/securityCodeET"
+    direction: DOWN
 - tapOn: { id: "com.saucelabs.mydemoapp.android:id/securityCodeET" }
 - inputText: "123"
 - hideKeyboard
 - scrollUntilVisible:
     element: "Review Order"
+    direction: DOWN
 - tapOn: "Review Order"
 
 # Review and place order
 - assertVisible: "Sauce Labs Backpack"
-- assertVisible: "Katrina Yatco"
+- assertVisible: "Test Shopper"
 - scrollUntilVisible:
     element: "Place Order"
 - tapOn: "Place Order"
