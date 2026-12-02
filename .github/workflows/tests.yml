@@ -35,6 +35,9 @@ jobs:
     env:
       TAGS: ${{ inputs.tag && inputs.tag != 'all' && inputs.tag || '' }}
       API_LEVEL: 33
+      # Same device in both emulator steps. Without it, the snapshot step creates a default 320x640 device,
+      # which the run step then reuses, and bottom-of-screen buttons fall below the fold.
+      AVD_PROFILE: pixel_6
       # Non-interactive CI: no analytics consent prompt or upsell notices from the Maestro CLI
       MAESTRO_CLI_NO_ANALYTICS: '1'
       MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
@@ -69,7 +72,7 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-${{ env.API_LEVEL }}-google_apis-x86_64
+          key: avd-${{ env.API_LEVEL }}-google_apis-x86_64-${{ env.AVD_PROFILE }}
 
       - name: Create AVD snapshot
         if: steps.avd-cache.outputs.cache-hit != 'true'
@@ -78,6 +81,7 @@ jobs:
           api-level: ${{ env.API_LEVEL }}
           target: google_apis
           arch: x86_64
+          profile: ${{ env.AVD_PROFILE }}
           force-avd-creation: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
@@ -89,7 +93,7 @@ jobs:
           api-level: ${{ env.API_LEVEL }}
           target: google_apis
           arch: x86_64
-          profile: pixel_6
+          profile: ${{ env.AVD_PROFILE }}
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true

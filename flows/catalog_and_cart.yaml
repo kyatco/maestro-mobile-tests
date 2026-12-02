@@ -35,12 +35,21 @@ tags:
     id: "com.saucelabs.mydemoapp.android:id/priceTV"
     text: "\\$ 7.99"
 
-# Quantity 2, add to cart, badge shows 2
+# Quantity 2, add to cart, badge shows 2. The buttons sit at the bottom of the product page,
+# below the fold on small screens, so scroll to them first.
+- scrollUntilVisible:
+    element:
+      id: "com.saucelabs.mydemoapp.android:id/plusIV"
+    direction: DOWN
 - tapOn:
     id: "com.saucelabs.mydemoapp.android:id/plusIV"
 - assertVisible:
     id: "com.saucelabs.mydemoapp.android:id/noTV"
     text: "2"
+- scrollUntilVisible:
+    element:
+      id: "com.saucelabs.mydemoapp.android:id/cartBt"
+    direction: DOWN
 - tapOn:
     id: "com.saucelabs.mydemoapp.android:id/cartBt"
 - assertVisible:
@@ -52,8 +61,13 @@ tags:
     id: "com.saucelabs.mydemoapp.android:id/cartRL"
 - assertVisible: "My Cart"
 - assertVisible: "Sauce Labs Onesie"
-- assertVisible: "Proceed To Checkout"
+- scrollUntilVisible:
+    element: "Proceed To Checkout"
+    direction: DOWN
 - takeScreenshot: cart_with_item
+- scrollUntilVisible:
+    element: "Remove Item"
+    direction: DOWN
 - tapOn: "Remove Item"
 - assertVisible: "No Items"
 - assertVisible: "Go Shopping"

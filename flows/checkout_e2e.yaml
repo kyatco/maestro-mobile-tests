@@ -14,10 +14,18 @@ tags:
 - assertVisible:
     id: "com.saucelabs.mydemoapp.android:id/productTV"
     text: "Sauce Labs Backpack"
+# "Add to cart" is at the bottom of the product page (below the fold on small screens)
+- scrollUntilVisible:
+    element:
+      id: "com.saucelabs.mydemoapp.android:id/cartBt"
+    direction: DOWN
 - tapOn:
     id: "com.saucelabs.mydemoapp.android:id/cartBt"
 - tapOn:
     id: "com.saucelabs.mydemoapp.android:id/cartRL"
+- scrollUntilVisible:
+    element: "Proceed To Checkout"
+    direction: DOWN
 - tapOn: "Proceed To Checkout"
 
 # Not logged in yet → app asks to log in first
@@ -113,9 +121,14 @@ tags:
     direction: DOWN
 - tapOn: "Review Order"
 
-# Review and place order
-- assertVisible: "Sauce Labs Backpack"
-- assertVisible: "Test Shopper"
+# Review and place order (details may be below the fold on small screens)
+- scrollUntilVisible:
+    element: "Sauce Labs Backpack"
+    direction: DOWN
+- scrollUntilVisible:
+    element: "Test Shopper"
+    direction: DOWN
+
 - scrollUntilVisible:
     element: "Place Order"
 - tapOn: "Place Order"

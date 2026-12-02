@@ -53,7 +53,8 @@ scripts/get-apk.sh           fetches the APK from the official GitHub release
 The APK isn't committed (the app has no explicit license). `scripts/get-apk.sh` downloads it from
 [saucelabs/my-demo-app-android](https://github.com/saucelabs/my-demo-app-android/releases) at test time.
 
-> Status: all 4 flows pass on a local Pixel 6 / Android 13 emulator (verified twice in a row, about 3 min per run).
+> Status: all 4 flows pass on Android 13 emulators of two sizes: Pixel 6 (1080×2400) and a small default
+> device (320×640), about 3.5 min per run.
 
 ## Lessons from the first emulator run
 
@@ -64,6 +65,10 @@ The APK isn't committed (the app has no explicit license). `scripts/get-apk.sh` 
   (one field's text ended up in the previous field). Every form field is: scroll into view, tap, type, hide keyboard.
 - **Subflows decide from the screen, not from flags.** `login.yaml` opens the menu only if the login screen isn't
   already showing, so the same subflow works from the menu and in the middle of checkout.
+- **Don't assume screen size.** CI first ran on an unintended 320×640 device (the snapshot step created a default
+  device without a profile, and the run step reused it), so bottom-of-screen buttons were out of view. Flows now
+  scroll every below-the-fold element into view before using it, and both CI emulator steps use the same
+  `pixel_6` profile. Reproduced locally on a small device before fixing.
 - **Absolute output paths.** Maestro resolves a relative `--test-output-dir` from its own working directory, so
   `ci-run.sh` passes absolute paths and screenshots land in `test-results/`.
 
