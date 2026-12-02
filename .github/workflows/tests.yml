@@ -35,8 +35,11 @@ jobs:
     env:
       TAGS: ${{ inputs.tag && inputs.tag != 'all' && inputs.tag || '' }}
       API_LEVEL: 33
+      # Non-interactive CI: no analytics consent prompt or upsell notices from the Maestro CLI
+      MAESTRO_CLI_NO_ANALYTICS: '1'
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # GitHub's Linux runners support hardware acceleration for the Android emulator once KVM is enabled
       - name: Enable KVM
@@ -45,7 +48,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -60,7 +63,7 @@ jobs:
 
       # Cache the emulator snapshot so later runs boot in seconds instead of minutes
       - name: Cache AVD
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         id: avd-cache
         with:
           path: |
@@ -98,7 +101,7 @@ jobs:
 
       - name: Upload results (JUnit, screenshots, Maestro debug output)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: maestro-results
           path: test-results/
