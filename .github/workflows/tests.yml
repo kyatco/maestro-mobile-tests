@@ -1,0 +1,105 @@
+name: Mobile tests
+
+# Lab runs (Phase 4) dispatch this workflow with a run_id so the portfolio can find the run.
+run-name: ${{ inputs.run_id && format('Lab run {0}', inputs.run_id) || format('Mobile tests · {0}', github.event_name) }}
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '30 18 * * *' # nightly, 02:30 Philippine time
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Which flows to run
+        type: choice
+        options: ['all', 'smoke', 'regression']
+        default: 'all'
+      run_id:
+        description: Optional id set by the portfolio Lab
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-tests-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TAGS: ${{ inputs.tag && inputs.tag != 'all' && inputs.tag || '' }}
+      API_LEVEL: 33
+    steps:
+      - uses: actions/checkout@v4
+
+      # GitHub's Linux runners support hardware acceleration for the Android emulator once KVM is enabled
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Download app (APK)
+        run: bash scripts/get-apk.sh
+
+      # Cache the emulator snapshot so later runs boot in seconds instead of minutes
+      - name: Cache AVD
+        uses: actions/cache@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ env.API_LEVEL }}-google_apis-x86_64
+
+      - name: Create AVD snapshot
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: echo "Generated AVD snapshot for caching."
+
+      - name: Run Maestro flows on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash scripts/ci-run.sh
+
+      - name: Summary
+        if: always()
+        run: node scripts/ci-summary.mjs
+
+      - name: Upload results (JUnit, screenshots, Maestro debug output)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-results
+          path: test-results/
+          retention-days: 14

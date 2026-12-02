@@ -1,5 +1,7 @@
 # Mobile Tests
 
+[![Mobile Tests](https://github.com/kyatco/maestro-mobile-tests/actions/workflows/tests.yml/badge.svg)](https://github.com/kyatco/maestro-mobile-tests/actions/workflows/tests.yml)
+
 Native Android automation with [Maestro](https://maestro.dev) against the Sauce Labs **My Demo App**.
 
 ## Run
@@ -12,6 +14,17 @@ npm test             # downloads the APK if needed, runs all flows, writes test-
 npm run test:smoke   # @smoke flows only
 npm run check        # syntax-check every flow (no emulator needed)
 ```
+
+## CI (GitHub Actions)
+
+`.github/workflows/tests.yml` runs on every push, every pull request, nightly, and on demand (**Actions → Mobile tests →
+Run workflow**, with an optional tag filter). On an Ubuntu runner it:
+1. Enables KVM and boots an Android emulator (API 33), with the emulator snapshot cached between runs
+2. Installs Maestro and downloads the APK
+3. Runs `scripts/ci-run.sh` (install app → `maestro test`)
+4. Writes a pass/fail table to the run page and uploads JUnit, screenshots, and debug output as artifacts
+
+`test-results/summary.json` is the machine-readable result the portfolio Lab will read.
 
 ## Layout
 
