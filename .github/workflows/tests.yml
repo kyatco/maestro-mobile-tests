@@ -107,6 +107,8 @@ jobs:
 
       - name: Build HTML report
         if: always()
+        env:
+          DEVICE_LABEL: Pixel 6 · Android 13 (API ${{ env.API_LEVEL }}) emulator
         run: node scripts/build-report.mjs
 
       - name: Upload results (JUnit, screenshots, Maestro debug output)

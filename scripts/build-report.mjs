@@ -109,6 +109,7 @@ const passed = count('passed');
 const failed = count('failed');
 const totalSec = flows.reduce((t, f) => t + f.timeSec, 0);
 const device =
+  process.env.DEVICE_LABEL ||
   xml.match(/<testsuite\b[^>]*device="([^"]*)"/)?.[1] ||
   (existsSync(join(RESULTS, 'adb-devices.txt'))
     ? (readFileSync(join(RESULTS, 'adb-devices.txt'), 'utf8').match(/model:(\S+)/)?.[1] ?? '')
