@@ -1,0 +1,43 @@
+appId: com.saucelabs.mydemoapp.android
+name: Catalog - sort, product detail, add and remove from cart
+tags:
+  - regression
+  - cart
+---
+- runFlow: subflows/launch.yaml
+
+# Sort by price ascending
+- tapOn:
+    id: "com.saucelabs.mydemoapp.android:id/sortIV"
+- assertVisible: "Sort by:"
+- tapOn: "Price - Ascending"
+- assertVisible: "Products"
+
+# Open a product and add 2 to the cart
+- scrollUntilVisible:
+    element: "Sauce Labs Backpack"
+    direction: DOWN
+- tapOn: "Sauce Labs Backpack"
+- assertVisible:
+    id: "com.saucelabs.mydemoapp.android:id/productTV"
+- assertVisible: "Add to cart"
+- tapOn:
+    id: "com.saucelabs.mydemoapp.android:id/plusIV"
+- assertVisible:
+    id: "com.saucelabs.mydemoapp.android:id/noTV"
+    text: "2"
+- tapOn: "Add to cart"
+- assertVisible:
+    id: "com.saucelabs.mydemoapp.android:id/cartTV"
+    text: "2"
+
+# Cart shows the item, then remove it
+- tapOn:
+    id: "com.saucelabs.mydemoapp.android:id/cartRL"
+- assertVisible: "My Cart"
+- assertVisible: "Sauce Labs Backpack"
+- assertVisible: "Proceed To Checkout"
+- takeScreenshot: cart_with_item
+- tapOn: "Remove Item"
+- assertVisible: "No Items"
+- assertVisible: "Go Shopping"

@@ -1,0 +1,8 @@
+appId: com.saucelabs.mydemoapp.android
+---
+# Fresh start: clear data so every flow begins logged out with an empty cart.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Products"
+    timeout: 20000

@@ -1,0 +1,65 @@
+appId: com.saucelabs.mydemoapp.android
+name: Checkout - guest adds item, logs in at checkout, places order
+tags:
+  - smoke
+  - checkout
+---
+- runFlow: subflows/launch.yaml
+
+# Add product to cart
+- tapOn: "Sauce Labs Backpack"
+- tapOn: "Add to cart"
+- tapOn:
+    id: "com.saucelabs.mydemoapp.android:id/cartRL"
+- tapOn: "Proceed To Checkout"
+
+# Not logged in yet → app asks to log in first
+- runFlow:
+    file: subflows/login.yaml
+    env:
+      OPEN_FROM_MENU: "false"
+      USERNAME: bod@example.com
+      PASSWORD: "10203040"
+
+# Shipping address
+- assertVisible: "Enter a shipping address"
+- tapOn: { id: "com.saucelabs.mydemoapp.android:id/fullNameET" }
+- inputText: "Katrina Yatco"
+- tapOn: { id: "com.saucelabs.mydemoapp.android:id/address1ET" }
+- inputText: "Ayala Avenue 6750"
+- tapOn: { id: "com.saucelabs.mydemoapp.android:id/cityET" }
+- inputText: "Makati"
+- tapOn: { id: "com.saucelabs.mydemoapp.android:id/stateET" }
+- inputText: "Metro Manila"
+- tapOn: { id: "com.saucelabs.mydemoapp.android:id/zipET" }
+- inputText: "1226"
+- tapOn: { id: "com.saucelabs.mydemoapp.android:id/countryET" }
+- inputText: "Philippines"
+- hideKeyboard
+- tapOn: "To Payment"
+
+# Payment — demo app only, uses the app's own placeholder card values
+- assertVisible: "Enter a payment method"
+- tapOn: { id: "com.saucelabs.mydemoapp.android:id/nameET" }
+- inputText: "Katrina Yatco"
+- tapOn: { id: "com.saucelabs.mydemoapp.android:id/cardNumberET" }
+- inputText: "3258125675687891"
+- tapOn: { id: "com.saucelabs.mydemoapp.android:id/expirationDateET" }
+- inputText: "0330"
+- tapOn: { id: "com.saucelabs.mydemoapp.android:id/securityCodeET" }
+- inputText: "123"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Review Order"
+- tapOn: "Review Order"
+
+# Review and place order
+- assertVisible: "Sauce Labs Backpack"
+- assertVisible: "Katrina Yatco"
+- scrollUntilVisible:
+    element: "Place Order"
+- tapOn: "Place Order"
+
+- assertVisible: "Checkout Complete"
+- assertVisible: "Thank you for your order"
+- takeScreenshot: checkout_complete

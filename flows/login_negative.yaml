@@ -1,0 +1,27 @@
+appId: com.saucelabs.mydemoapp.android
+name: Login - validation and locked-out user
+tags:
+  - regression
+  - auth
+---
+- runFlow: subflows/launch.yaml
+
+# 1. Empty username
+- runFlow:
+    file: subflows/login.yaml
+    env:
+      USERNAME: ""
+      PASSWORD: ""
+- assertVisible: "Username is required"
+
+# 2. Locked-out user
+- runFlow:
+    file: subflows/login.yaml
+    env:
+      OPEN_FROM_MENU: "false"
+      USERNAME: alice@example.com
+      PASSWORD: "10203040"
+- assertVisible: "Sorry this user has been locked out."
+- assertVisible:
+    id: "com.saucelabs.mydemoapp.android:id/loginBtn"
+- takeScreenshot: login_locked_out

@@ -1,0 +1,20 @@
+appId: com.saucelabs.mydemoapp.android
+name: Login - valid user lands on the catalog
+tags:
+  - smoke
+  - auth
+---
+- runFlow: subflows/launch.yaml
+- runFlow:
+    file: subflows/login.yaml
+    env:
+      USERNAME: bod@example.com
+      PASSWORD: "10203040"
+- assertVisible: "Products"
+- assertNotVisible:
+    id: "com.saucelabs.mydemoapp.android:id/loginBtn"
+# Menu now offers Log Out instead of Log In
+- tapOn:
+    id: "com.saucelabs.mydemoapp.android:id/menuIV"
+- assertVisible: "Log Out"
+- takeScreenshot: login_success

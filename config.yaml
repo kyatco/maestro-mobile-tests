@@ -1,0 +1,5 @@
+# Maestro workspace config — `maestro test tests/mobile` runs every flow in flows/ (subflows are excluded).
+flows:
+  - "flows/*"
+executionOrder:
+  continueOnFailure: true

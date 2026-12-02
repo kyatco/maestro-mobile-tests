@@ -1,0 +1,5 @@
+# APK is downloaded at test time, never committed
+apps/
+*.apk
+test-results/
+.DS_Store
