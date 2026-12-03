@@ -3,3 +3,6 @@ apps/
 *.apk
 test-results/
 .DS_Store
+
+# Personal learning notes (local only, not published)
+docs/
