@@ -1,0 +1,70 @@
+appId: com.saucelabs.mydemo.app.ios
+name: Catalog - sort, product detail, add and remove from cart
+tags:
+  - regression
+  - cart
+---
+- runFlow: subflows/launch.yaml
+
+# The sort icon is matched by coordinates: its accessibility label is a generic "Button", and Maestro's
+# text match picks another hidden "Button" in the view tree, so the tap never reaches the icon.
+- tapOn:
+    point: "93%,10%"
+- assertVisible: "Sort by:"
+- tapOn: "Name - Descending"
+- copyTextFrom:
+    id: "Product Name"
+    index: 0
+- assertTrue:
+    condition: ${maestro.copiedText == "Test.allTheThings() T-Shirt - Yellow"}
+    label: Name Z-A lists the yellow Test.allTheThings() T-Shirt first
+- copyTextFrom:
+    id: "Product Name"
+    index: 1
+- assertTrue:
+    condition: ${maestro.copiedText == "Test.allTheThings() T-Shirt - Turquoise"}
+    label: Name Z-A lists the turquoise T-Shirt second
+
+- tapOn:
+    point: "93%,10%"
+- assertVisible: "Sort by:"
+- tapOn: "Name - Ascending"
+- copyTextFrom:
+    id: "Product Name"
+    index: 0
+- assertTrue:
+    condition: ${maestro.copiedText == "Sauce Labs Backpack - Black"}
+    label: Name A-Z lists the black Backpack first
+
+# Product detail: name and price, quantity 2, add to cart
+- tapOn:
+    id: "Product Image"
+    index: 0
+- assertVisible:
+    id: "ProductDetails-screen"
+- assertVisible: "Sauce Labs Backpack - Black"
+- assertVisible:
+    id: "Price"
+    text: "\\$ 29.99"
+- tapOn: "AddPlus Icons"
+- assertVisible:
+    id: "Amount"
+    text: "2"
+- tapOn:
+    id: "AddToCart"
+
+# Cart: item, count and total (2 x $29.99)
+- tapOn:
+    id: "Cart-tab-item"
+- assertVisible: "My Cart"
+- assertVisible: "Sauce Labs Backpack - Black"
+- assertVisible: "2 Items"
+- assertVisible: "\\$59.98"
+- takeScreenshot: cart_with_item
+
+# Remove it. The empty-cart view is always in the view tree (hidden), so "No Items" alone proves nothing:
+# check that the checkout button is gone.
+- tapOn: "Remove Item"
+- assertNotVisible:
+    id: "ProceedToCheckout"
+- assertVisible: "Go Shopping"

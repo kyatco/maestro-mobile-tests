@@ -117,6 +117,11 @@ const device =
 const runUrl = process.env.GITHUB_SERVER_URL
   ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
   : '';
+const platform = process.env.PLATFORM === 'ios' ? 'iOS' : 'Android';
+// On the published site (main only) the Android report is at the root and the iOS report at /ios/: link to the other one.
+const otherReport = process.env.GITHUB_REF === 'refs/heads/main'
+  ? platform === 'iOS' ? ' · <a href="../">Android report</a>' : ' · <a href="ios/">iOS report</a>'
+  : '';
 const generated = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 
 const icon = { passed: '✓', failed: '✗', skipped: '–' };
@@ -177,7 +182,7 @@ const html = `<!doctype html>
 <body>
 <main>
   <h1>Mobile Test Report</h1>
-  <div class="meta">Maestro · Sauce Labs My Demo App (Android)${device ? ` · ${esc(device)}` : ''} · ${generated}${runUrl ? ` · <a href="${runUrl}">GitHub run</a>` : ''}</div>
+  <div class="meta">Maestro · Sauce Labs My Demo App (${platform})${device ? ` · ${esc(device)}` : ''} · ${generated}${runUrl ? ` · <a href="${runUrl}">GitHub run</a>` : ''}${otherReport}</div>
   <div class="totals">
     <div class="tile ${failed ? 'fail' : 'pass'}"><b>${failed ? 'FAILED' : flows.length ? 'PASSED' : 'NO RESULTS'}</b><span>Status</span></div>
     <div class="tile pass"><b>${passed}</b><span>Passed</span></div>

@@ -1,0 +1,9 @@
+# Maestro workspace config for the Android flows: `maestro test flows/android` runs every flow in this
+# folder; subflows/ is excluded (they're only called with runFlow).
+flows:
+  - "*"
+# Flows documenting a real app defect (fail on purpose until it's fixed) are excluded from normal runs.
+excludeTags:
+  - known-bug
+executionOrder:
+  continueOnFailure: true

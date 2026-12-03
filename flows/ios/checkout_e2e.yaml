@@ -1,0 +1,40 @@
+appId: com.saucelabs.mydemo.app.ios
+name: Checkout - guest adds item, logs in at checkout, shipping form validates
+tags:
+  - smoke
+  - checkout
+---
+# Stops at the shipping form on purpose: completing the order means typing into the address fields, and the
+# app never dismisses the on-screen keyboard, which then covers the lower fields and the "To Payment" button
+# (Maestro's hideKeyboard can't close it in this app). The full order is covered by the Android flow.
+- runFlow: subflows/launch.yaml
+
+- tapOn:
+    id: "Product Image"
+    index: 0
+- assertVisible: "Sauce Labs Backpack - Black"
+- tapOn:
+    id: "AddToCart"
+- tapOn:
+    id: "Cart-tab-item"
+- assertVisible: "1 Items"
+- tapOn:
+    id: "ProceedToCheckout"
+
+# Not logged in yet → the app asks to log in first, then continues to the shipping address
+- runFlow:
+    file: subflows/login.yaml
+    env:
+      USERNAME: bob@example.com
+- assertVisible:
+    id: "ShippingAddress-screen"
+- assertVisible: "Enter a shipping address"
+
+# Submitting the empty form is rejected
+- tapOn: "To Payment"
+- assertVisible: "Validation Error!"
+- assertVisible: "Please provide your full name."
+- takeScreenshot: checkout_shipping_validation
+- tapOn: "OK"
+- assertVisible:
+    id: "ShippingAddress-screen"

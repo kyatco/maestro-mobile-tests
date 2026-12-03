@@ -16,6 +16,11 @@ on:
         type: choice
         options: ['all', 'smoke', 'regression']
         default: 'all'
+      platform:
+        description: Which platform (push, pull request and nightly runs always run both)
+        type: choice
+        options: ['android', 'ios', 'both']
+        default: 'android'
       run_id:
         description: Optional id set by the portfolio Lab
         type: string
@@ -30,11 +35,12 @@ concurrency:
 
 jobs:
   android:
+    # Manual/Lab runs choose a platform (default android); push, pull request and nightly run both
+    if: github.event_name != 'workflow_dispatch' || inputs.platform != 'ios'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    outputs:
-      report: ${{ steps.pages-artifact.outcome == 'success' }}
     env:
+      PLATFORM: android
       TAGS: ${{ inputs.tag && inputs.tag != 'all' && inputs.tag || '' }}
       API_LEVEL: 33
       # Same device in both emulator steps. Without it, the snapshot step creates a default 320x640 device,
@@ -115,21 +121,91 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: maestro-results
+          name: maestro-results-android
           path: test-results/
           retention-days: 14
 
-      # Publish the latest main/nightly report to GitHub Pages ("Latest report" link on the portfolio)
-      - name: Prepare Pages report
-        if: always() && hashFiles('test-results/report/index.html') != '' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        id: pages-artifact
-        uses: actions/upload-pages-artifact@v5
+      - name: Upload HTML report (published to Pages by publish-report)
+        if: always() && hashFiles('test-results/report/index.html') != ''
+        uses: actions/upload-artifact@v7
         with:
+          name: report-android
           path: test-results/report/
+          retention-days: 14
 
+  ios:
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'ios' || inputs.platform == 'both'
+    # macOS runners come with Xcode and iOS simulators preinstalled
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      PLATFORM: ios
+      TAGS: ${{ inputs.tag && inputs.tag != 'all' && inputs.tag || '' }}
+      MAESTRO_CLI_NO_ANALYTICS: '1'
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Download app (iOS simulator build)
+        run: bash scripts/get-ios-app.sh
+
+      # Same device as local development (iPhone 16); falls back to the first available iPhone
+      - name: Boot iPhone simulator
+        run: |
+          xcodebuild -version
+          read -r UDID NAME RUNTIME < <(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devs = [(d["udid"], d["name"], rt.split(".")[-1]) for rt, ds in json.load(sys.stdin)["devices"].items()
+                  if ".iOS-" in rt for d in ds if d["name"].startswith("iPhone")]
+          pick = next((d for d in devs if d[1] == "iPhone 16"), devs[-1])
+          print(pick[0], pick[1].replace(" ", "_"), pick[2])')
+          echo "Booting ${NAME//_/ } ($RUNTIME) $UDID"
+          xcrun simctl boot "$UDID" || true  # already booted is fine
+          xcrun simctl bootstatus "$UDID" -b
+          echo "DEVICE_LABEL=${NAME//_/ } · ${RUNTIME//-/ } simulator" | sed 's/iOS \([0-9]*\) \([0-9]*\)/iOS \1.\2/' >> "$GITHUB_ENV"
+
+      - name: Run Maestro flows on the simulator
+        run: bash scripts/ci-run.sh
+
+      - name: Summary
+        if: always()
+        run: node scripts/ci-summary.mjs
+
+      - name: Build HTML report
+        if: always()
+        run: node scripts/build-report.mjs
+
+      - name: Upload results (JUnit, screenshots, Maestro debug output)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: maestro-results-ios
+          path: test-results/
+          retention-days: 14
+
+      - name: Upload HTML report (published to Pages by publish-report)
+        if: always() && hashFiles('test-results/report/index.html') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: report-ios
+          path: test-results/report/
+          retention-days: 14
+
+  # One Pages site: Android report at the root (the portfolio's "View report" link), iOS report at /ios/.
+  # A platform that didn't run this time keeps its previous report, copied from the live site.
   publish-report:
-    needs: android
-    if: always() && needs.android.outputs.report == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [android, ios]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (needs.android.result != 'skipped' || needs.ios.result != 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -138,5 +214,44 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      - name: Download this run's reports
+        uses: actions/download-artifact@v7
+        with:
+          pattern: report-*
+          path: reports
+
+      - name: Assemble site
+        id: site
+        env:
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: |
+          mkdir -p site
+          if [[ -f reports/report-android/index.html ]]; then
+            cp -R reports/report-android/. site/
+          else
+            echo "No Android report this run: keeping the published one"
+            wget -q -r -np -nH --cut-dirs=1 -X "/${{ github.event.repository.name }}/ios" -P site "$SITE_URL" \
+              || echo "::warning title=Pages::Could not copy the published Android report; it may be missing after this deploy"
+            [[ -f site/index.html ]] || echo "::warning title=Pages::No Android report in this deploy"
+          fi
+          rm -rf site/ios
+          if [[ -f reports/report-ios/index.html ]]; then
+            mkdir -p site/ios && cp -R reports/report-ios/. site/ios/
+          else
+            echo "No iOS report this run: keeping the published one"
+            wget -q -r -np -nH --cut-dirs=1 -P site "${SITE_URL}ios/" \
+              || echo "::warning title=Pages::Could not copy the published iOS report (none published yet, or Pages unreachable)"
+            [[ -f site/ios/index.html ]] || echo "::warning title=Pages::No iOS report in this deploy"
+          fi
+          find site -name 'index.html*' | sort
+          [[ -f site/index.html || -f site/ios/index.html ]] && echo "ok=true" >> "$GITHUB_OUTPUT" || true
+
+      - name: Prepare Pages artifact
+        if: steps.site.outputs.ok == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/
+
       - id: deploy
+        if: steps.site.outputs.ok == 'true'
         uses: actions/deploy-pages@v5

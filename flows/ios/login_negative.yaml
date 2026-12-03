@@ -1,0 +1,24 @@
+appId: com.saucelabs.mydemo.app.ios
+name: Login - empty username is rejected
+tags:
+  - regression
+  - auth
+---
+# Platform difference: unlike Android, the iOS app has no locked-out user and accepts any username, so the
+# only server-free rule to check is the required-field validation.
+- runFlow: subflows/launch.yaml
+- tapOn:
+    id: "More-tab-item"
+- tapOn:
+    id: "LogOut-menu-item"
+- tapOn:
+    text: "Login"
+    below: "Usernames"
+- assertVisible: "Validation Error!"
+- assertVisible: "Username is required"
+- takeScreenshot: login_username_required
+- tapOn: "OK"
+# Still on the login screen, not logged in
+- assertVisible: "Select a username from the list below"
+- assertNotVisible:
+    id: "Catalog-screen"

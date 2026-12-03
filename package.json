@@ -3,8 +3,11 @@
   "private": true,
   "scripts": {
     "apk": "bash scripts/get-apk.sh",
-    "test": "bash scripts/get-apk.sh >/dev/null && maestro test . --format junit --output test-results/junit.xml",
-    "test:smoke": "bash scripts/get-apk.sh >/dev/null && maestro test . --include-tags smoke --format junit --output test-results/junit.xml",
-    "check": "for f in flows/*.yaml flows/subflows/*.yaml; do maestro check-syntax \"$f\" || exit 1; done"
+    "ios-app": "bash scripts/get-ios-app.sh",
+    "test": "bash scripts/get-apk.sh >/dev/null && maestro test flows/android --format junit --output test-results/junit.xml",
+    "test:smoke": "bash scripts/get-apk.sh >/dev/null && maestro test flows/android --include-tags smoke --format junit --output test-results/junit.xml",
+    "test:ios": "PLATFORM=ios bash scripts/ci-run.sh",
+    "test:ios:smoke": "PLATFORM=ios TAGS=smoke bash scripts/ci-run.sh",
+    "check": "for f in flows/*/*.yaml flows/*/subflows/*.yaml; do case \"$f\" in */config.yaml) continue;; esac; maestro check-syntax \"$f\" || exit 1; done"
   }
 }

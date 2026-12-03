@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Runs inside the Android emulator step in CI (also works locally with an emulator running).
-# Installs the app, runs the Maestro flows, and always writes results to test-results/.
-# Optional: TAGS=smoke (comma-separated) to run a subset.
+# Runs the Maestro flows for one platform (in CI, and locally with an emulator/simulator running).
+# Installs the app, runs flows/<platform>/, and always writes results to test-results/.
+# PLATFORM=android (default) or ios. Optional: TAGS=smoke (comma-separated) to run a subset.
+# iOS: keep exactly one simulator booted; the install and Maestro both target "the booted" device.
 #
 # On failure in GitHub Actions, the key output is also emitted as error annotations, which are
 # visible on the run page (and through the public API) without opening the logs.
@@ -17,20 +18,36 @@ annotate() { # title, text
   echo "::error title=$1::$s"
 }
 
-echo "== Devices"; adb devices -l | tee test-results/adb-devices.txt
+PLATFORM="${PLATFORM:-android}"
 
-APK="$(bash scripts/get-apk.sh | tail -1)"
-echo "== Installing $APK"
-if ! install_out=$(adb install -r "$APK" 2>&1); then
+if [[ "$PLATFORM" == "ios" ]]; then
+  echo "== Booted simulators"; xcrun simctl list devices booted | tee test-results/devices.txt
+  if ! grep -q "(Booted)" test-results/devices.txt; then
+    annotate "No booted iOS simulator" "$(cat test-results/devices.txt)"
+    echo "No booted iOS simulator. Boot one first, e.g.: xcrun simctl boot \"iPhone 16\""; exit 1
+  fi
+  APP="$(bash scripts/get-ios-app.sh | tail -1)"
+  echo "== Installing $APP"
+  if ! install_out=$(xcrun simctl install booted "$APP" 2>&1); then
+    echo "$install_out"; annotate "App install failed" "$install_out"; exit 1
+  fi
+elif [[ "$PLATFORM" == "android" ]]; then
+  echo "== Devices"; adb devices -l | tee test-results/adb-devices.txt
+  APK="$(bash scripts/get-apk.sh | tail -1)"
+  echo "== Installing $APK"
+  if ! install_out=$(adb install -r "$APK" 2>&1); then
+    echo "$install_out"
+    annotate "APK install failed" "$(cat test-results/adb-devices.txt)"$'\n'"$install_out"
+    exit 1
+  fi
   echo "$install_out"
-  annotate "APK install failed" "$(cat test-results/adb-devices.txt)"$'\n'"$install_out"
-  exit 1
+else
+  echo "Unknown PLATFORM '$PLATFORM' (use android or ios)"; exit 1
 fi
-echo "$install_out"
 
 # Absolute paths: Maestro resolves relative output dirs from its own working directory (it wrote to $HOME).
 OUT="$PWD/test-results"
-ARGS=(test . --format junit --output "$OUT/junit.xml" --test-output-dir "$OUT/maestro" --debug-output "$OUT/maestro" --flatten-debug-output)
+ARGS=(test "flows/$PLATFORM" --format junit --output "$OUT/junit.xml" --test-output-dir "$OUT/maestro" --debug-output "$OUT/maestro" --flatten-debug-output)
 if [[ -n "${TAGS:-}" ]]; then ARGS+=(--include-tags "$TAGS"); fi
 
 echo "== maestro ${ARGS[*]}"

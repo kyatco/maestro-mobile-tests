@@ -1,0 +1,23 @@
+appId: com.saucelabs.mydemo.app.ios
+# Reusable login. Call with:
+#   - runFlow: { file: subflows/login.yaml, env: { USERNAME: bob@example.com } }
+# Works from anywhere: opens the login screen from the More tab unless it's already shown (at checkout it is).
+#
+# Why tap the username instead of typing it: the iOS app fills in both fields when a username in its list is
+# tapped (its intended shortcut). Typing works, but the app never dismisses the on-screen keyboard, which then
+# covers the Login button, and Maestro's hideKeyboard can't close it in this app.
+---
+- runFlow:
+    when:
+      notVisible: "Select a username from the list below"
+    commands:
+      - tapOn:
+          id: "More-tab-item"
+      - tapOn:
+          id: "LogOut-menu-item"
+- assertVisible: "Select a username from the list below"
+- tapOn: ${USERNAME}
+# Two elements read "Login" (the screen title and the button); the button is the one below the list.
+- tapOn:
+    text: "Login"
+    below: "Usernames"

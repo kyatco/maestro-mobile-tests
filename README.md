@@ -2,9 +2,10 @@
 
 [![Mobile Tests](https://github.com/kyatco/maestro-mobile-tests/actions/workflows/tests.yml/badge.svg)](https://github.com/kyatco/maestro-mobile-tests/actions/workflows/tests.yml)
 
-Native Android automation with [Maestro](https://maestro.dev) against the Sauce Labs **My Demo App**.
+Native **Android and iOS** automation with [Maestro](https://maestro.dev) against the Sauce Labs **My Demo App**
+(release 2.3.0 on both platforms).
 
-## Run
+## Run: Android
 
 Needs Java 17, Maestro (`curl -Ls "https://get.maestro.mobile.dev" | bash`), and a running Android emulator.
 No Android Studio needed; the emulator can be set up with Google's command-line tools:
@@ -20,48 +21,110 @@ export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
 ```
 
 ```bash
-npm test             # downloads the APK if needed, runs all flows, writes test-results/junit.xml
+npm test             # downloads the APK if needed, runs all Android flows, writes test-results/junit.xml
 bash scripts/ci-run.sh   # exactly what CI runs: install APK, run flows, results + screenshots in test-results/
 npm run test:smoke   # @smoke flows only
-npm run check        # syntax-check every flow (no emulator needed)
-node scripts/build-report.mjs   # HTML report from the last run → test-results/report/index.html
+```
+
+## Run: iOS
+
+Needs a Mac with **Xcode** (free; the Command Line Tools alone don't include the simulator) and an iOS simulator
+runtime. On macOS 15.5, Xcode 16.4 is the newest that runs (from developer.apple.com/download/all).
+
+```bash
+sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+xcodebuild -downloadPlatform iOS            # iOS simulator runtime (~8 GB)
+xcrun simctl boot "iPhone 16"
+```
+
+```bash
+npm run test:ios         # downloads the simulator build, installs it, runs all iOS flows
+npm run test:ios:smoke   # @smoke flows only
+```
+
+## Both platforms
+
+```bash
+npm run check        # syntax-check every flow (no device needed)
+PLATFORM=ios node scripts/build-report.mjs   # HTML report from the last run → test-results/report/index.html
 ```
 
 ## CI (GitHub Actions)
 
 `.github/workflows/tests.yml` runs on every push, every pull request, nightly, and on demand (**Actions → Mobile tests →
-Run workflow**, with an optional tag filter). On an Ubuntu runner it:
-1. Enables KVM and boots an Android emulator (API 33), with the emulator snapshot cached between runs
-2. Installs Maestro and downloads the APK
-3. Runs `scripts/ci-run.sh` (install app → `maestro test`)
-4. Writes a pass/fail table to the run page and uploads JUnit, screenshots, and debug output as artifacts
-5. Builds an HTML report (`scripts/build-report.mjs`: every flow, its steps, durations, screenshots, and errors) and
-   publishes the latest main/nightly report to GitHub Pages: https://kyatco.github.io/maestro-mobile-tests/
+Run workflow**, with tag and platform choices). Push, pull request and nightly runs test **both** platforms; manual runs default to
+Android (that's what the portfolio Lab starts).
 
-`test-results/summary.json` is the machine-readable result the portfolio Lab will read.
+| Job | Runner | What it does |
+|---|---|---|
+| `android` | Ubuntu | Enables KVM, boots an Android emulator (API 33, Pixel 6, snapshot cached), runs `scripts/ci-run.sh` |
+| `ios` | macOS (Xcode preinstalled) | Downloads the simulator build, boots an iPhone 16 simulator, runs `PLATFORM=ios scripts/ci-run.sh` |
+| `publish-report` | Ubuntu | Publishes both HTML reports to GitHub Pages |
+
+Each test job writes a pass/fail table to the run page and uploads JUnit, screenshots and debug output as artifacts.
+Reports: Android https://kyatco.github.io/maestro-mobile-tests/ · iOS https://kyatco.github.io/maestro-mobile-tests/ios/
+(a platform that didn't run keeps its previous report).
 
 ## Layout
 
 ```
-config.yaml                  runs flows/*, continues on failure
-flows/subflows/launch.yaml   fresh app start (clear state)
-flows/subflows/login.yaml    reusable login (USERNAME, PASSWORD); opens the login screen only if needed
-flows/login_success.yaml     @smoke
-flows/login_negative.yaml    validation + locked-out user
-flows/catalog_and_cart.yaml  sort, product detail, quantity, cart add/remove
-flows/checkout_e2e.yaml      @smoke: guest → login at checkout → address → payment → order
-scripts/get-apk.sh           fetches the APK from the official GitHub release
-scripts/ci-run.sh            what CI runs: install APK, run flows, results in test-results/
-scripts/build-report.mjs     HTML report from JUnit + Maestro's per-flow commands.json and screenshots
+flows/android/                 Android flows (appId com.saucelabs.mydemoapp.android)
+  config.yaml                  runs every flow in the folder (except known-bug), continues on failure
+  subflows/launch.yaml         fresh app start (clear state)
+  subflows/login.yaml          reusable login (USERNAME, PASSWORD); opens the login screen only if needed
+  login_success.yaml           @smoke
+  login_negative.yaml          validation + locked-out user
+  catalog_and_cart.yaml        sort, product detail, quantity, cart add/remove
+  checkout_e2e.yaml            @smoke: guest → login at checkout → address → payment → order
+flows/ios/                     iOS flows (appId com.saucelabs.mydemo.app.ios), same journeys
+  config.yaml                  also excludes flows tagged known-bug
+  subflows/launch.yaml, subflows/login.yaml
+  login_success.yaml           @smoke
+  login_negative.yaml          empty username is rejected
+  catalog_and_cart.yaml        name sort, product detail, quantity, cart add/remove
+  checkout_e2e.yaml            @smoke: guest → login at checkout → shipping form validation
+  catalog_price_sort_bug.yaml  known-bug: documents the iOS price-sort defect (fails until fixed)
+scripts/get-apk.sh             fetches the Android APK from the official GitHub release
+scripts/get-ios-app.sh         fetches the iOS simulator build (.app) from the official GitHub release
+scripts/ci-run.sh              what CI runs: install the app, run flows/<PLATFORM>, results in test-results/
+scripts/build-report.mjs       HTML report from JUnit + Maestro's per-flow commands.json and screenshots
 ```
 
-The APK isn't committed (the app has no explicit license). `scripts/get-apk.sh` downloads it from
-[saucelabs/my-demo-app-android](https://github.com/saucelabs/my-demo-app-android/releases) at test time.
+Neither app is committed (no explicit license). The scripts download them from
+[my-demo-app-android](https://github.com/saucelabs/my-demo-app-android/releases) and
+[my-demo-app-ios](https://github.com/saucelabs/my-demo-app-ios/releases) at test time. The iOS `.ipa` on that page
+is for real devices; the simulator needs the `.app` from `SauceLabs-Demo-App.Simulator.zip`.
 
-> Status: all 4 flows pass on Android 13 emulators of two sizes: Pixel 6 (1080×2400) and a small default
-> device (320×640), about 3.5 min per run.
+> Status: Android, all 4 flows pass on Android 13 emulators (Pixel 6 1080×2400 and a small 320×640 device),
+> about 3.5 min. iOS, all 4 flows pass on an iPhone 16 simulator (iOS 18.6), under 1 min.
 
-## Lessons from the first emulator run
+## Android vs iOS: same journeys, different apps
+
+The two apps look alike but behave differently, so the flows are separate (same structure, platform-specific
+selectors and expectations):
+
+| | Android | iOS |
+|---|---|---|
+| Selectors | resource ids (`...:id/loginBtn`) | accessibility ids (`Cart-tab-item`, `Product Name`) and labels |
+| Products | "Sauce Labs Backpack" | colour variants: "Sauce Labs Backpack - Black" |
+| Login | typed username and password; `bod@example.com` | tap a username in the app's list (fills both fields); `bob@example.com` |
+| Locked-out user | `alice@example.com` is rejected | none: any username logs in, only empty fields are rejected |
+| Checkout | full order: address → payment → review → complete | up to the shipping form and its validation (see below) |
+
+### Found while building the iOS flows
+
+- **Bug: price sort is wrong on iOS.** The app sorts prices as text, not numbers ("15.99" < "29.99" < "49.99" <
+  "7.99" < "9.99"). "Price - Ascending" shows a $15.99 T-Shirt first instead of the $7.99 Onesie, and
+  "Price - Descending" shows $9.99 then $7.99 first. `catalog_price_sort_bug.yaml` asserts the correct behaviour and
+  is tagged `known-bug`, so it's excluded from normal runs and can be run on its own to check a fix.
+- **Testability gap: the keyboard never closes.** No iOS screen dismisses the on-screen keyboard, and Maestro's
+  `hideKeyboard` can't close it here. After typing, the keyboard covers the Login and "To Payment" buttons and the
+  lower address fields. So iOS login uses the app's username list, and the iOS checkout stops at the shipping form's
+  validation; the full order is covered on Android.
+- **Generic accessibility labels.** The sort icon is labelled just "Button", and Maestro matches a hidden "Button"
+  elsewhere in the view tree instead, so the flows tap the icon by screen position (with a comment saying why).
+
+## Lessons from the first Android emulator run
 
 - **Tap the product image, not the title.** On the catalog, product titles aren't tappable; `productIV` is.
 - **Assert real order, not just visibility.** The sort check reads the first two product titles (`copyTextFrom`)
@@ -79,5 +142,5 @@ The APK isn't committed (the app has no explicit license). `scripts/get-apk.sh` 
 
 ## Related repositories
 
-- **qa-portfolio-site**: the portfolio and Automation Lab that runs this suite
+- **qa-portfolio-site**: the portfolio and Automation Lab that runs this suite (Android)
 - **playwright-web-tests** / **playwright-api-tests**: web and API suites

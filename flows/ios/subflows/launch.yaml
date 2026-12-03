@@ -1,0 +1,9 @@
+appId: com.saucelabs.mydemo.app.ios
+---
+# Fresh start: clear data so every flow begins logged out with an empty cart.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "Catalog-screen"
+    timeout: 20000

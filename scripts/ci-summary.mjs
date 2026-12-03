@@ -11,10 +11,11 @@ const postLabSummary = (lab) => {
   console.log(`::notice title=lab-summary::${msg}`);
 };
 
+const platform = process.env.PLATFORM === 'ios' ? 'iOS' : 'Android';
 const file = process.argv[2] ?? 'test-results/junit.xml';
 mkdirSync('test-results', { recursive: true });
 if (!existsSync(file)) {
-  const md = '## ❌ No Maestro results: the emulator or app install likely failed. Check the step logs.\n';
+  const md = `## ❌ ${platform}: no Maestro results: the emulator/simulator or app install likely failed. Check the step logs.\n`;
 console.log(md);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
   writeFileSync('test-results/summary.json', JSON.stringify({ status: 'error', passed: 0, failed: 0, flows: [] }, null, 2));
@@ -49,10 +50,10 @@ const summary = {
 writeFileSync('test-results/summary.json', JSON.stringify(summary, null, 2));
 
 const icon = summary.status === 'passed' ? '✅' : '❌';
-let md = `## ${icon} ${summary.status.toUpperCase()}: ${summary.passed} passed · ${summary.failed} failed · ${summary.skipped} skipped (${(summary.durationMs / 1000).toFixed(1)}s)\n\n`;
+let md = `## ${icon} ${platform} ${summary.status.toUpperCase()}: ${summary.passed} passed · ${summary.failed} failed · ${summary.skipped} skipped (${(summary.durationMs / 1000).toFixed(1)}s)\n\n`;
 md += `| Flow | Result | Time | Error |\n|---|---|---|---|\n`;
 md += flows.map((f) => `| ${f.name} | ${f.status === 'passed' ? '✅' : f.status === 'failed' ? '❌' : '⏭️'} ${f.status} | ${f.timeSec.toFixed(1)}s | ${f.error.slice(0, 160).replace(/\|/g, '\\|')} |`).join('\n');
-md += `\n\nHTML report: https://kyatco.github.io/maestro-mobile-tests/ (latest main run). Screenshots and Maestro debug output are also in **Artifacts** below.\n`;
+md += `\n\nHTML report: https://kyatco.github.io/maestro-mobile-tests/${platform === 'iOS' ? 'ios/' : ''} (latest main run). Screenshots and Maestro debug output are also in **Artifacts** below.\n`;
 
 postLabSummary({
   status: summary.status,

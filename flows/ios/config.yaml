@@ -1,0 +1,10 @@
+# Maestro workspace config for the iOS flows: `maestro test flows/ios` runs every flow in this folder;
+# subflows/ is excluded (they're only called with runFlow).
+# `known-bug` flows document real app defects. They fail on purpose until the app is fixed, so they're
+# excluded from normal runs. Run one explicitly: maestro test flows/ios/catalog_price_sort_bug.yaml
+flows:
+  - "*"
+excludeTags:
+  - known-bug
+executionOrder:
+  continueOnFailure: true

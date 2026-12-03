@@ -1,0 +1,16 @@
+appId: com.saucelabs.mydemo.app.ios
+name: Login - valid user lands on the catalog
+tags:
+  - smoke
+  - auth
+---
+- runFlow: subflows/launch.yaml
+- runFlow:
+    file: subflows/login.yaml
+    env:
+      USERNAME: bob@example.com
+- assertVisible:
+    id: "Catalog-screen"
+- assertNotVisible: "Select a username from the list below"
+- assertVisible: "Sauce Labs Backpack - Black"
+- takeScreenshot: login_success
