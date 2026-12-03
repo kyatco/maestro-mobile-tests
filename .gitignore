@@ -6,3 +6,6 @@ test-results/
 
 # Personal learning notes (local only, not published)
 docs/
+
+# Claude Code personal settings (project skills/agents in .claude/ are shared)
+.claude/settings.local.json
