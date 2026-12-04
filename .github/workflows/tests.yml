@@ -269,3 +269,26 @@ jobs:
       - id: deploy
         if: steps.site.outputs.ok == 'true'
         uses: actions/deploy-pages@v5
+
+  # Keep the run history short: delete all but the newest 20 finished runs of this workflow (their logs and
+  # artifacts go with them). Runs still in progress are never touched, and the published Pages report stays.
+  prune-runs:
+    needs: publish-report
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      KEEP: 20
+    steps:
+      - name: Delete old runs (keep the newest 20)
+        run: |
+          # The API lists runs newest first; skip the first $KEEP, delete the rest
+          old=$(gh api --paginate "repos/${{ github.repository }}/actions/workflows/tests.yml/runs?status=completed&per_page=100" \
+            --jq '.workflow_runs[].id' | tail -n +$((KEEP + 1)))
+          for id in $old; do
+            gh api -X DELETE "repos/${{ github.repository }}/actions/runs/$id" --silent \
+              && echo "deleted run $id" || echo "::warning::could not delete run $id"
+          done
+          echo "Kept the newest $KEEP finished runs; deleted $(echo "$old" | grep -c . || true)."
