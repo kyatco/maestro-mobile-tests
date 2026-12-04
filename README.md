@@ -51,8 +51,8 @@ PLATFORM=ios node scripts/build-report.mjs   # HTML report from the last run →
 
 ## CI (GitHub Actions)
 
-`.github/workflows/tests.yml` runs on every push, every pull request, nightly, and on demand (**Actions → Mobile tests →
-Run workflow**, with tag and platform choices). Push, pull request and nightly runs test **both** platforms; manual runs default to
+`.github/workflows/tests.yml` runs on every push, every pull request, and on demand (**Actions → Mobile tests →
+Run workflow**, with tag and platform choices). Push and pull request runs test **both** platforms; manual runs default to
 Android (that's what the portfolio Lab starts).
 
 | Job | Runner | What it does |

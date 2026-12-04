@@ -7,8 +7,9 @@ on:
   push:
     branches: [main]
   pull_request:
-  schedule:
-    - cron: '30 18 * * *' # nightly, 02:30 Philippine time
+  # Nightly runs are off. To turn them back on, uncomment BOTH lines below (a bare `schedule:` is invalid).
+  # schedule:
+  #   - cron: '30 18 * * *' # nightly, 02:30 Philippine time
   workflow_dispatch:
     inputs:
       tag:
@@ -17,7 +18,7 @@ on:
         options: ['all', 'smoke', 'regression']
         default: 'all'
       platform:
-        description: Which platform (push, pull request and nightly runs always run both)
+        description: Which platform (push and pull request runs always run both)
         type: choice
         options: ['android', 'ios', 'both']
         default: 'android'
@@ -35,7 +36,7 @@ concurrency:
 
 jobs:
   android:
-    # Manual/Lab runs choose a platform (default android); push, pull request and nightly run both
+    # Manual/Lab runs choose a platform (default android); push and pull request run both
     if: github.event_name != 'workflow_dispatch' || inputs.platform != 'ios'
     runs-on: ubuntu-latest
     timeout-minutes: 30
