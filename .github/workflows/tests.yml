@@ -214,11 +214,24 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - name: Download this run's reports
+      # Download by name, one folder per platform. (A `pattern` download that matches a single artifact
+      # unpacks it straight into `path` with no subfolder, so single-platform runs lost their new report.)
+      # continue-on-error: a platform job that ran but failed before writing its report has no artifact.
+      - name: Download this run's Android report
+        if: needs.android.result != 'skipped'
+        continue-on-error: true
         uses: actions/download-artifact@v7
         with:
-          pattern: report-*
-          path: reports
+          name: report-android
+          path: reports/report-android
+
+      - name: Download this run's iOS report
+        if: needs.ios.result != 'skipped'
+        continue-on-error: true
+        uses: actions/download-artifact@v7
+        with:
+          name: report-ios
+          path: reports/report-ios
 
       - name: Assemble site
         id: site
